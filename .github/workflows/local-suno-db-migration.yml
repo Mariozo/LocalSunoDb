@@ -1,39 +1,7 @@
 name: Local Suno DB migration
 
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - 'ls_data/local_suno_migration.py'
-      - 'ls_data/local_suno_runtime.py'
-      - 'ls_data/database_context.py'
-      - 'ls_data/repository.py'
-      - 'ls_core/runtime.py'
-      - 'ls_web/app.py'
-      - 'ls_web/render.py'
-      - 'ls_web/elza_adapter.py'
-      - 'ls_web/elza_selection_bridge.py'
-      - 'LS_Elza/selection_intent.py'
-      - 'LS_Elza/service.py'
-      - 'ls_web/static/popup_theme.css'
-      - 'ls_library/templates/library.html'
-      - 'ls_library/static/suno_selection_state_script.js'
-      - 'ls_library/static/suno_selection_actions_script.js'
-      - 'ls_library/static/suno_page_suno_library_list_style_assets.css'
-      - 'ls_library/static/suno_filter_layout_dock_style_assets.css'
-      - 'ls_library/playlists.py'
-      - 'ls_library/render.py'
-      - 'LocalSunoDb.py'
-      - 'Start_LocalSunoDb.cmd'
-      - 'ls_tools/launcher.py'
-      - 'tests/test_backend_restart.py'
-      - 'tests/test_popup_theme_contract.py'
-      - 'tests/test_local_playlists.py'
-      - 'tests/test_elza_selection_regression.py'
-      - 'tests/test_local_suno_migration.py'
-      - 'tests/test_local_suno_runtime.py'
-      - 'tests/test_database_context.py'
-      - '.github/workflows/local-suno-db-migration.yml'
+  workflow_dispatch:
 
 permissions:
   contents: read
