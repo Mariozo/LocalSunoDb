@@ -1,10 +1,6 @@
 name: Persistent shell v2.28.5 proof
 
 on:
-  push:
-    branches:
-      - feat/persistent-shell-v2282-clean
-      - feat/backend-restart-hotkey-v2282
   workflow_dispatch:
 
 permissions:
