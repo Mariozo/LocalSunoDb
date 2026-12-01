@@ -7,6 +7,51 @@ from ls_web.elza_selection_bridge import (
 )
 
 
+def read_ls_elza_request_body(request, max_bytes):
+    """Read a bounded JSON request body with Content-Length or chunked framing."""
+    transfer_encoding = str(
+        request.headers.get("Transfer-Encoding") or ""
+    ).lower()
+    transfer_tokens = {
+        item.strip()
+        for item in transfer_encoding.split(",")
+        if item.strip()
+    }
+    if "chunked" in transfer_tokens:
+        body = bytearray()
+        while True:
+            line = request.rfile.readline(65537)
+            if not line or not line.endswith(b"\r\n"):
+                raise ValueError("Invalid chunked request framing.")
+            try:
+                size = int(line[:-2].split(b";", 1)[0].strip(), 16)
+            except ValueError as error:
+                raise ValueError("Invalid chunked request size.") from error
+            if size < 0 or len(body) + size > max_bytes:
+                raise ValueError("Request body exceeds the allowed size.")
+            if size == 0:
+                while True:
+                    trailer = request.rfile.readline(65537)
+                    if not trailer or trailer == b"\r\n":
+                        break
+                return bytes(body)
+            chunk = request.rfile.read(size)
+            if len(chunk) != size or request.rfile.read(2) != b"\r\n":
+                raise ValueError("Invalid chunked request body.")
+            body.extend(chunk)
+
+    try:
+        length = int(request.headers.get("Content-Length", "0") or "0")
+    except ValueError as error:
+        raise ValueError("Invalid request size.") from error
+    if length <= 0 or length > max_bytes:
+        raise ValueError("Request body exceeds the allowed size.")
+    body = request.rfile.read(length)
+    if len(body) != length:
+        raise ValueError("Incomplete request body.")
+    return body
+
+
 class ElzaControllerMixin:
     def handle_update_assistant_post_request(self, path, parsed):
         """Handle Upgrade and LS Elza POST endpoints."""
@@ -123,13 +168,10 @@ class ElzaControllerMixin:
             }, status=403)
             return
 
-        try:
-            length = int(self.headers.get("Content-Length", "0") or "0")
-        except ValueError:
-            length = 0
-
         # Text requests remain small; Base64 image input may use up to ~16 MB.
-        if length <= 0 or length > 20 * 1024 * 1024:
+        try:
+            raw_body = read_ls_elza_request_body(self, 20 * 1024 * 1024)
+        except ValueError:
             self.send_json_response({
                 "ok": False,
                 "error": "Invalid LS Elza request size.",
@@ -138,7 +180,7 @@ class ElzaControllerMixin:
             return
 
         try:
-            raw_body = self.rfile.read(length).decode("utf-8", errors="strict")
+            raw_body = raw_body.decode("utf-8", errors="strict")
             payload = json.loads(raw_body)
         except (UnicodeDecodeError, json.JSONDecodeError):
             self.send_json_response({

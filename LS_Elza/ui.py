@@ -902,6 +902,12 @@ def render_ls_elza_script_state_bootstrap_assets():
         function refreshModeButtons() {
             const hasSingleSelectedTrack =
                 collectContext().selected_track_ids.length === 1;
+            if (selectedMode === "TRACK_DB" && !hasSingleSelectedTrack) {
+                selectedMode = "";
+                try {
+                    localStorage.removeItem(selectedModeStorageKey);
+                } catch (error) {}
+            }
             modeButtons.forEach((button) => {
                 const buttonMode = String(
                     button.dataset.lsElzaMode || ""
