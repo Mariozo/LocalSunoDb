@@ -16,8 +16,6 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .elza_core import ELZA_CORE_VERSION
-from .elza_core.api import ElzaCore
 from .elza_core.tools import ToolResult
 from .host_paths import (
     DATA_DIR,
@@ -31,10 +29,10 @@ from .host_paths import (
 )
 from .ls_adapter.runtime_bridge import (
     INVALID_TOOL_ARGUMENTS_KEY,
-    OpenAIResponsesProvider,
-    LSReadOnlyToolRuntime,
+    OpenAIResponsesAsyncProvider,
     build_core_context_snapshot,
-    build_core_request,
+    build_core_request_v2,
+    execute_core_request,
     validate_openai_tool_definitions,
 )
 from .selection_intent import (
@@ -1797,7 +1795,7 @@ def create_answer_response(
     conversation_id="",
     context=None,
 ):
-    """Route LS answer execution through the public Elza Core Contract-v1 facade."""
+    """Route LS answer execution through the public Elza Core Contract-v2 facade."""
     user_question = _latest_user_question(model_input)
     route, route_scores, route_reasons = classify_question_route(user_question)
     selected_mode = clean_text(selected_mode, 40).upper()
@@ -1888,7 +1886,7 @@ def create_answer_response(
         tool_names_used.append(clean_text(getattr(call, "tool_id", "unknown"), 100))
         return _core_readonly_tool_result(call, source_trace)
 
-    provider = OpenAIResponsesProvider(
+    provider = OpenAIResponsesAsyncProvider(
         create_response=lambda provider_input, provider_instructions, provider_tools: (
             _create_openai_response(
                 client,
@@ -1898,8 +1896,7 @@ def create_answer_response(
             )
         )
     )
-    tool_runtime = LSReadOnlyToolRuntime(handler=execute_readonly_tool)
-    request = build_core_request(
+    request = build_core_request_v2(
         conversation_id=clean_text(conversation_id, 80) or "ls-elza",
         message=user_question,
         context=context if isinstance(context, dict) else {},
@@ -1908,10 +1905,12 @@ def create_answer_response(
         instructions=instructions,
     )
 
-    response = ElzaCore(
+    response = execute_core_request(
+        request=request,
         provider=provider,
-        tool_runtime=tool_runtime,
-    ).handle(request)
+        legacy_tool_handler=execute_readonly_tool,
+        tool_definitions=tools,
+    )
 
     provider_rounds = 0
     try:

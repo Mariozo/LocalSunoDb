@@ -253,7 +253,7 @@ _SCRIPT = r"""
     const statusLine = document.getElementById("ls-elza-status");
     if (!compose || !inputRow || !input || !modeRow || !voiceButton || !sendButton) { return; }
 
-    if (title) { title.textContent = "Elza v2.32"; }
+    if (title) { title.textContent = "Elza v2.32 · Core 1.20"; }
     input.placeholder = "Jautāt Elzai";
 
     const shell = document.createElement("div");

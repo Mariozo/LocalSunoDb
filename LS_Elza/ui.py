@@ -7,6 +7,8 @@
 
 import json
 
+from . import ELZA_CORE_VERSION_LABEL
+
 
 def ls_elza_json_for_script(value):
     return json.dumps(value, ensure_ascii=False).replace("</", "<\\/")
@@ -807,7 +809,7 @@ def render_ls_elza_dialog_markup():
             </div>
         </section>
     </div>
-"""
+""".replace("Elza v2.32", f"Elza v2.32 · Core {ELZA_CORE_VERSION_LABEL}")
 
 
 def render_ls_elza_script_state_bootstrap_assets():
